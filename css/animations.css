@@ -1,0 +1,69 @@
+/* SOLARIS — Animations & Transitions */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.view.active-view .page-container,
+.view.active-view .home-layout {
+  animation: fadeSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.info-panel:not(.hidden),
+.tour-overlay:not(.hidden) {
+  animation: panelEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pill-btn,
+.sub-tab,
+.fact-card,
+.widget-card {
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
+}
+
+.pill-btn:hover,
+.sub-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(100, 181, 255, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(100, 181, 255, 0);
+  }
+}
+
+.icon-dot {
+  animation: pulseGlow 2.4s infinite;
+}
+
+[data-reduced-motion="true"] *,
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

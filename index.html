@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050814" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="SOLARIS — Interactive 3D Solar System Explorer. Explore the eight planets, moons, orbital mechanics, size and distance comparisons, and verified astronomical data." />
+  <title>SOLARIS — Interactive 3D Solar System Explorer</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/solaris-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Persistent 3D Universe Canvas -->
+  <div id="solar-canvas-container" aria-label="Interactive 3D Solar System Canvas">
+    <canvas id="solar-canvas"></canvas>
+    <div id="labels-overlay" aria-hidden="true"></div>
+    <div id="webgl-fallback" class="webgl-fallback hidden" role="alert">
+      <div class="glass-panel fallback-card">
+        <h2>3D Visualization Unavailable</h2>
+        <p id="webgl-fallback-reason">WebGL or the 3D engine could not be initialized on this device or browser. You can still explore all planetary data, moons, comparisons, distance calculator, and the Space Encyclopedia below.</p>
+        <div class="fallback-actions">
+          <button class="btn btn-primary" data-nav="planets">Explore Planets</button>
+          <button class="btn btn-secondary" data-nav="encyclopedia">Open Encyclopedia</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="top-nav glass-panel" role="banner">
+    <div class="nav-brand">
+      <button class="brand-btn" data-nav="home" aria-label="SOLARIS Home">
+        <img src="./assets/icons/solaris-logo.svg" alt="" class="brand-logo" width="32" height="32" />
+        <div class="brand-text">
+          <span class="brand-name">SOLARIS</span>
+          <span class="brand-sub">SOLAR SYSTEM EXPLORER</span>
+        </div>
+      </button>
+    </div>
+
+    <nav class="nav-links" aria-label="Primary Navigation">
+      <button class="nav-link active" data-nav="home">Overview</button>
+      <button class="nav-link" data-nav="explorer">3D Explorer</button>
+      <button class="nav-link" data-nav="planets">Planets</button>
+      <button class="nav-link" data-nav="moons">Moons</button>
+      <button class="nav-link" data-nav="compare">Compare</button>
+      <button class="nav-link" data-nav="facts">Facts</button>
+      <button class="nav-link" data-nav="encyclopedia">Encyclopedia</button>
+      <button class="nav-link" data-nav="about">About</button>
+    </nav>
+
+    <div class="nav-actions">
+      <div class="search-wrapper" role="search">
+        <label for="global-search-input" class="sr-only">Search SOLARIS</label>
+        <input
+          type="search"
+          id="global-search-input"
+          class="search-input"
+          placeholder="Search planets, moons, topics..."
+          autocomplete="off"
+          aria-expanded="false"
+          aria-controls="search-results-panel"
+        />
+        <span class="search-shortcut" aria-hidden="true">/</span>
+        <div id="search-results-panel" class="search-results glass-panel hidden" role="listbox" aria-label="Search results"></div>
+      </div>
+
+      <button id="btn-start-tour" class="btn btn-accent-outline btn-sm" title="Start Guided Tour">
+        <span class="icon-dot"></span> Guided Tour
+      </button>
+      <button class="btn-icon" data-nav="settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <button id="mobile-menu-toggle" class="btn-icon mobile-only" aria-label="Toggle Menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer glass-panel hidden" aria-label="Mobile Navigation">
+    <div class="mobile-drawer-links">
+      <button class="nav-link active" data-nav="home">Overview</button>
+      <button class="nav-link" data-nav="explorer">3D Solar System</button>
+      <button class="nav-link" data-nav="planets">Planet Explorer</button>
+      <button class="nav-link" data-nav="moons">Moon Explorer</button>
+      <button class="nav-link" data-nav="compare">Compare &amp; Scale</button>
+      <button class="nav-link" data-nav="facts">Solar System Facts</button>
+      <button class="nav-link" data-nav="encyclopedia">Space Encyclopedia</button>
+      <button class="nav-link" data-nav="about">About SOLARIS</button>
+      <button class="nav-link" data-nav="settings">Settings</button>
+    </div>
+  </div>
+
+  <!-- Main Content Views -->
+  <main id="main-content" tabindex="-1">
+
+    <!-- 1. HOME / OVERVIEW -->
+    <section id="view-home" class="view active-view" aria-label="Home Overview">
+      <div class="home-layout">
+        <div class="hero-content glass-panel">
+          <div class="eyebrow">NASA-INSPIRED SCIENTIFIC VISUALIZATION</div>
+          <h1>Explore the Universe.</h1>
+          <p class="hero-tagline">Understand Our Place in It.</p>
+          <p class="hero-desc">
+            Navigate an interactive 3D model of our Solar System, inspect planetary atmospheres and natural satellites, compare astronomical scales, and explore verified space science.
+          </p>
+          <div class="hero-cta">
+            <button class="btn btn-primary" data-nav="explorer">Explore Solar System</button>
+            <button class="btn btn-secondary" data-nav="planets">Discover Planets</button>
+            <button class="btn btn-ghost" id="hero-tour-btn">Guided Tour</button>
+          </div>
+        </div>
+
+        <div class="home-widgets">
+          <article class="widget-card glass-panel" id="home-featured-card">
+            <div class="widget-header">
+              <span class="badge">Featured Celestial Object</span>
+              <span class="mono-label" id="featured-planet-dist">1.00 AU</span>
+            </div>
+            <h2 id="featured-planet-name">Saturn</h2>
+            <p id="featured-planet-desc">Loading featured world...</p>
+            <button class="btn btn-sm btn-secondary" id="featured-planet-btn">Inspect in 3D</button>
+          </article>
+
+          <article class="widget-card glass-panel">
+            <div class="widget-header">
+              <span class="badge">Astronomy Fact of the Day</span>
+              <button class="btn-text" data-nav="facts">More Facts &rarr;</button>
+            </div>
+            <p id="home-daily-fact" class="fact-text"></p>
+          </article>
+        </div>
+
+        <div class="home-shortcuts glass-panel">
+          <div class="shortcuts-header">
+            <h3>Eight Worlds of the Solar System</h3>
+            <span class="muted-note">Select any planet to focus in 3D or open its dossier</span>
+          </div>
+          <div id="home-planet-shortcuts" class="planet-shortcut-strip"></div>
+        </div>
+
+        <div class="home-quick-nav">
+          <button class="quick-nav-card glass-panel" data-nav="moons">
+            <span class="qn-title">Moon Explorer</span>
+            <span class="qn-sub">10 major natural satellites</span>
+          </button>
+          <button class="quick-nav-card glass-panel" data-nav="compare">
+            <span class="qn-title">Compare &amp; Distances</span>
+            <span class="qn-sub">Side-by-side metrics, sizes &amp; AU</span>
+          </button>
+          <button class="quick-nav-card glass-panel" data-nav="encyclopedia">
+            <span class="qn-title">Space Encyclopedia</span>
+            <span class="qn-sub">Missions, belts, comets &amp; more</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 3D SOLAR SYSTEM EXPLORER HUD -->
+    <section id="view-explorer" class="view view-hud" aria-label="3D Solar System Explorer">
+      <div class="explorer-top-bar">
+        <div class="scale-notice glass-panel" title="Orbital distances and planet radii are compressed so all eight planets can be viewed together.">
+          <span class="status-dot"></span>
+          <span>Educational Visual Scale &bull; Relative orbital periods &amp; prograde/retrograde directions</span>
+        </div>
+        <div id="explorer-sim-clock" class="sim-clock glass-panel mono-label">
+          Sim Rate: <span id="sim-speed-readout">1.0&times;</span>
+        </div>
+      </div>
+
+      <!-- Planet / Sun Selection Panel (Desktop Side / Mobile Bottom Sheet) -->
+      <aside id="planet-info-panel" class="info-panel glass-panel hidden" aria-live="polite" aria-label="Selected Celestial Body Details">
+        <div class="sheet-handle mobile-only" aria-hidden="true"></div>
+        <div class="info-panel-header">
+          <div>
+            <span id="panel-classification" class="badge">Terrestrial Planet</span>
+            <h2 id="panel-name">Earth</h2>
+          </div>
+          <button id="panel-close-btn" class="btn-icon" aria-label="Close details panel">&times;</button>
+        </div>
+        <p id="panel-description" class="panel-desc"></p>
+
+        <div class="panel-metrics-grid" id="panel-metrics"></div>
+
+        <div class="panel-section">
+          <h4>Atmosphere</h4>
+          <p id="panel-atmosphere" class="panel-text"></p>
+        </div>
+        <div class="panel-section">
+          <h4>Surface &amp; Characteristics</h4>
+          <p id="panel-surface" class="panel-text"></p>
+        </div>
+        <div class="panel-section">
+          <h4>Key Facts</h4>
+          <ul id="panel-facts" class="panel-facts-list"></ul>
+        </div>
+        <div class="panel-footer">
+          <button id="panel-explore-detail-btn" class="btn btn-primary btn-full">Explore Planet in Detail</button>
+        </div>
+      </aside>
+
+      <!-- Floating Simulation Controls -->
+      <div class="sim-controls glass-panel" role="toolbar" aria-label="Simulation Controls">
+        <button id="ctrl-play-pause" class="btn-ctrl active" title="Play / Pause Simulation" aria-pressed="true">
+          <span id="ctrl-play-icon">&#10074;&#10074;</span>
+          <span class="ctrl-label">Pause</span>
+        </button>
+        <button id="ctrl-reset-sim" class="btn-ctrl" title="Reset Simulation">
+          <span>&#8634;</span>
+          <span class="ctrl-label">Reset</span>
+        </button>
+        <div class="ctrl-slider-group">
+          <label for="ctrl-speed-slider" class="ctrl-label">Speed</label>
+          <input type="range" id="ctrl-speed-slider" min="0.1" max="5" step="0.1" value="1" aria-label="Orbital speed multiplier" />
+        </div>
+        <button id="ctrl-orbits" class="btn-ctrl active" title="Show / Hide Orbit Paths" aria-pressed="true">
+          <span class="ctrl-label">Orbits</span>
+        </button>
+        <button id="ctrl-labels" class="btn-ctrl active" title="Show / Hide Labels" aria-pressed="true">
+          <span class="ctrl-label">Labels</span>
+        </button>
+        <button id="ctrl-asteroids" class="btn-ctrl active" title="Show / Hide Asteroid Belt" aria-pressed="true">
+          <span class="ctrl-label">Belt</span>
+        </button>
+        <button id="ctrl-reset-cam" class="btn-ctrl" title="Reset Camera">
+          <span class="ctrl-label">Camera</span>
+        </button>
+        <button id="ctrl-cinematic" class="btn-ctrl" title="Toggle Cinematic Mode" aria-pressed="false">
+          <span class="ctrl-label">Cinematic</span>
+        </button>
+        <button id="ctrl-fullscreen" class="btn-ctrl" title="Toggle Fullscreen">
+          <span class="ctrl-label">Fullscreen</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- GUIDED TOUR OVERLAY -->
+    <aside id="tour-overlay" class="tour-overlay glass-panel hidden" role="dialog" aria-label="Guided Solar System Tour">
+      <div class="tour-header">
+        <span class="badge" id="tour-step-badge">Stop 1 of 10</span>
+        <div class="tour-header-actions">
+          <button id="tour-pause-btn" class="btn-text">Pause</button>
+          <button id="tour-restart-btn" class="btn-text">Restart</button>
+          <button id="tour-exit-btn" class="btn-icon" aria-label="Exit Guided Tour">&times;</button>
+        </div>
+      </div>
+      <h3 id="tour-title">Discover the Sun</h3>
+      <p id="tour-subtitle" class="tour-subtitle"></p>
+      <p id="tour-body" class="tour-body"></p>
+      <div class="tour-stats mono-label" id="tour-stats"></div>
+      <div class="tour-nav">
+        <button id="tour-prev-btn" class="btn btn-secondary btn-sm">&larr; Previous</button>
+        <div class="tour-dots" id="tour-dots"></div>
+        <button id="tour-next-btn" class="btn btn-primary btn-sm">Next &rarr;</button>
+      </div>
+    </aside>
+
+    <!-- 3. PLANET EXPLORER -->
+    <section id="view-planets" class="view view-page" aria-label="Planet Explorer">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">PLANETARY DOSSIER</span>
+            <h1>Planet Explorer</h1>
+          </div>
+          <div class="planet-selector-pills" id="planet-explorer-pills" role="tablist" aria-label="Select Planet"></div>
+        </div>
+
+        <div class="planet-detail-layout">
+          <div class="planet-preview-card glass-panel">
+            <canvas id="planet-preview-canvas" width="420" height="420" aria-label="3D Planet Preview"></canvas>
+            <div class="preview-controls">
+              <button id="planet-focus-3d-btn" class="btn btn-secondary btn-sm">View in 3D Solar System</button>
+              <div class="prev-next-group">
+                <button id="planet-prev-btn" class="btn btn-ghost btn-sm">&larr; Prev</button>
+                <button id="planet-next-btn" class="btn btn-ghost btn-sm">Next &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="planet-dossier glass-panel" id="planet-dossier-content"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. MOON EXPLORER -->
+    <section id="view-moons" class="view view-page" aria-label="Moon Explorer">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">NATURAL SATELLITES</span>
+            <h1>Moon Explorer</h1>
+            <p class="page-subtitle">Explore ten scientifically significant moons across the Solar System.</p>
+          </div>
+          <div class="filter-pills" id="moon-parent-filters"></div>
+        </div>
+
+        <div class="moons-layout">
+          <div class="moon-list-grid" id="moon-cards-grid"></div>
+          <aside class="moon-detail-panel glass-panel" id="moon-detail-panel" aria-live="polite"></aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PLANET COMPARISON, SIZE MODE & DISTANCE EXPLORER -->
+    <section id="view-compare" class="view view-page" aria-label="Comparison and Scale Tools">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">SCIENTIFIC ANALYSIS</span>
+            <h1>Compare, Size &amp; Distance</h1>
+          </div>
+          <div class="sub-tabs" role="tablist">
+            <button class="sub-tab active" data-compare-tab="pair" role="tab" aria-selected="true">Planet Comparison</button>
+            <button class="sub-tab" data-compare-tab="size" role="tab" aria-selected="false">Size Comparison Mode</button>
+            <button class="sub-tab" data-compare-tab="distance" role="tab" aria-selected="false">Distance Explorer</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Two-Planet Comparison -->
+        <div id="compare-tab-pair" class="compare-tab-panel active">
+          <div class="compare-selectors glass-panel">
+            <div class="select-group">
+              <label for="compare-select-a">First Planet</label>
+              <select id="compare-select-a" class="form-select"></select>
+            </div>
+            <div class="vs-badge">VS</div>
+            <div class="select-group">
+              <label for="compare-select-b">Second Planet</label>
+              <select id="compare-select-b" class="form-select"></select>
+            </div>
+          </div>
+          <div id="compare-pair-output" class="compare-output"></div>
+        </div>
+
+        <!-- Tab 2: Size Comparison Mode -->
+        <div id="compare-tab-size" class="compare-tab-panel hidden">
+          <div class="size-controls glass-panel">
+            <div>
+              <h3>True Relative Diameters</h3>
+              <p class="muted-note">All eight planets rendered to the exact same diameter scale (Earth = 12,742 km reference).</p>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="size-include-sun" />
+              <span>Include the Sun (1,392,700 km)</span>
+            </label>
+          </div>
+          <div id="size-comparison-stage" class="size-stage glass-panel"></div>
+          <div id="size-selected-readout" class="size-readout glass-panel"></div>
+        </div>
+
+        <!-- Tab 3: Distance Explorer -->
+        <div id="compare-tab-distance" class="compare-tab-panel hidden">
+          <div class="distance-calculator glass-panel">
+            <div class="dist-calc-header">
+              <h3>Mean Orbital Radius Calculator</h3>
+              <span class="badge">1 AU &asymp; 149,597,871 km</span>
+            </div>
+            <p class="muted-note">
+              Note: This calculator computes the approximate difference between mean orbital radii (semi-major axes), not the actual instantaneous distance between two moving planets in their orbits.
+            </p>
+            <div class="dist-calc-controls">
+              <div class="select-group">
+                <label for="dist-select-a">From Celestial Body</label>
+                <select id="dist-select-a" class="form-select"></select>
+              </div>
+              <div class="select-group">
+                <label for="dist-select-b">To Celestial Body</label>
+                <select id="dist-select-b" class="form-select"></select>
+              </div>
+            </div>
+            <div id="dist-calc-result" class="dist-calc-result"></div>
+          </div>
+          <div id="distance-scale-bars" class="distance-bars glass-panel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SOLAR SYSTEM FACTS -->
+    <section id="view-facts" class="view view-page" aria-label="Solar System Facts">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">ASTRONOMY RECORDS &amp; INSIGHTS</span>
+            <h1>Solar System Facts</h1>
+            <p class="page-subtitle">Verified planetary extremes, records, and discoveries.</p>
+          </div>
+        </div>
+        <div id="facts-featured-banner" class="facts-banner glass-panel"></div>
+        <div id="facts-records-grid" class="facts-grid"></div>
+        <h2 class="section-heading">Planet-Specific Highlights</h2>
+        <div id="facts-planet-grid" class="facts-grid"></div>
+      </div>
+    </section>
+
+    <!-- 7. SPACE ENCYCLOPEDIA -->
+    <section id="view-encyclopedia" class="view view-page" aria-label="Space Encyclopedia">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">KNOWLEDGE BASE</span>
+            <h1>Space Encyclopedia</h1>
+          </div>
+          <div class="encyclopedia-search-bar">
+            <label for="encyclopedia-search" class="sr-only">Filter encyclopedia entries</label>
+            <input type="search" id="encyclopedia-search" class="form-input" placeholder="Filter topics, missions, objects..." />
+          </div>
+        </div>
+        <div class="filter-pills" id="encyclopedia-categories"></div>
+        <div id="encyclopedia-grid" class="encyclopedia-grid"></div>
+      </div>
+    </section>
+
+    <!-- 8. ABOUT SOLARIS -->
+    <section id="view-about" class="view view-page" aria-label="About SOLARIS">
+      <div class="page-container narrow-container">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">PROJECT &amp; METHODOLOGY</span>
+            <h1>About SOLARIS</h1>
+          </div>
+        </div>
+        <div class="about-grid">
+          <article class="glass-panel about-card">
+            <h2>Mission &amp; Tagline</h2>
+            <p><strong>Explore the Universe. Understand Our Place in It.</strong></p>
+            <p>SOLARIS is a client-side 3D astronomy platform built with HTML5, CSS3, Vanilla ES6+ JavaScript, and Three.js WebGL. It is designed for students, educators, and space enthusiasts to inspect planetary dynamics and verified scientific data with zero backend dependencies.</p>
+          </article>
+          <article class="glass-panel about-card">
+            <h2>Visual Scale vs. Real Scale</h2>
+            <p>In reality, if the Sun were the size of a basketball, Earth would be a tiny peppercorn 26 meters away, and Neptune would be nearly 800 meters away. To make all eight planets observable together in one 3D viewport, SOLARIS uses a compressed visual scale for orbital radii and planet diameters.</p>
+            <p>For true-to-scale comparisons, use the <strong>Size Comparison Mode</strong> and <strong>Distance Explorer</strong> in the Compare section.</p>
+          </article>
+          <article class="glass-panel about-card">
+            <h2>Scientific Data &amp; Ephemeris Note</h2>
+            <p>Planetary measurements are sourced from NASA Solar System Exploration and NASA Planetary Fact Sheets. Approximate ranges and averages are labeled explicitly, and sidereal rotation periods are distinguished from solar days where relevant (such as Mercury and Venus).</p>
+            <p>The 3D orbits animate relative orbital periods and prograde/retrograde rotation directions rather than computing live JPL ephemeris coordinates.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. SETTINGS -->
+    <section id="view-settings" class="view view-page" aria-label="Settings">
+      <div class="page-container narrow-container">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">PREFERENCES</span>
+            <h1>Settings</h1>
+            <p class="page-subtitle">Preferences are saved automatically in your browser's LocalStorage.</p>
+          </div>
+          <button id="settings-reset-btn" class="btn btn-secondary btn-sm">Reset to Defaults</button>
+        </div>
+
+        <div class="settings-panel glass-panel">
+          <div class="setting-row">
+            <div>
+              <h3>Color Theme</h3>
+              <p class="muted-note">Deep Space Dark is the default. Alternate Reading Theme offers a softer slate palette for long reading.</p>
+            </div>
+            <select id="set-theme" class="form-select">
+              <option value="dark">Deep Space Dark (Default)</option>
+              <option value="slate">Astronomer Slate (Reading)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>Rendering Quality</h3>
+              <p class="muted-note">Controls pixel ratio, starfield density, asteroid count, and sphere geometry detail.</p>
+            </div>
+            <select id="set-quality" class="form-select">
+              <option value="low">Low (Best Battery / Mobile)</option>
+              <option value="medium">Medium (Balanced)</option>
+              <option value="high">High (Maximum Detail)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>Default Simulation Speed</h3>
+              <p class="muted-note">Initial orbital speed multiplier when starting SOLARIS.</p>
+            </div>
+            <div class="range-with-val">
+              <input type="range" id="set-speed" min="0.2" max="5" step="0.2" value="1" />
+              <span id="set-speed-val" class="mono-label">1.0&times;</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>Reduced Motion</h3>
+              <p class="muted-note">Minimizes camera swoops, UI transitions, and pauses ambient background rotation.</p>
+            </div>
+            <input type="checkbox" id="set-reduced-motion" class="toggle-switch" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>Starfield Visibility</h3>
+              <p class="muted-note">Display multi-depth background stars in the 3D scene.</p>
+            </div>
+            <input type="checkbox" id="set-starfield" class="toggle-switch" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>Orbit Paths Visibility</h3>
+              <p class="muted-note">Show planetary orbital guide rings in the 3D scene.</p>
+            </div>
+            <input type="checkbox" id="set-orbits" class="toggle-switch" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>Planet Labels Visibility</h3>
+              <p class="muted-note">Display floating celestial name tags in 3D space.</p>
+            </div>
+            <input type="checkbox" id="set-labels" class="toggle-switch" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>Subtle UI Sound Effects</h3>
+              <p class="muted-note">Optional gentle Web Audio synthesizer feedback on selection (disabled by default).</p>
+            </div>
+            <input type="checkbox" id="set-sound" class="toggle-switch" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Encyclopedia Entry Modal -->
+  <div id="encyclopedia-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="enc-modal-title">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div>
+          <span id="enc-modal-category" class="badge"></span>
+          <h2 id="enc-modal-title"></h2>
+        </div>
+        <button id="enc-modal-close" class="btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="enc-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+  <script>
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (!window.__SOLARIS_READY__) {
+          var fb = document.getElementById('webgl-fallback');
+          var reason = document.getElementById('webgl-fallback-reason');
+          if (fb && reason) {
+            reason.textContent = 'SOLARIS could not load the Three.js 3D module from the CDN. Please check your internet connection and reload the page.';
+            fb.classList.remove('hidden');
+          }
+        }
+      }, 4500);
+    });
+  </script>
+</body>
+</html>
